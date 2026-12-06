@@ -1,1 +1,27 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b70">
+  <title>Study Hub Zim</title>
+
+  <meta http-equiv="refresh"
+        content="0;url=https://imoyo3250-netizen.github.io/studyhub-launcher/">
+
+  <script>
+    window.location.replace(
+      "https://imoyo3250-netizen.github.io/studyhub-launcher/"
+    );
+  </script>
+</head>
+<body>
+  <h2>Study Hub Zim has moved!</h2>
+  <p>
+    <a href="https://imoyo3250-netizen.github.io/studyhub-launcher/">
+      Open the new Study Hub Zim
+    </a>
+  </p>
+</body>
+</html>
