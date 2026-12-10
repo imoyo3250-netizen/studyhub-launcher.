@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Hub Zim - Tutor Registration</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ background:#020b18;color:white;
+ font-family:Arial,sans-serif;
+}
+.container{max-width:800px;margin:25px auto}
+header{text-align:center;margin-bottom:25px}
+header h1{color:#16d9f5}
+.panel{
+ background:#0b1d31;
+ border:1px solid #164c70;
+ border-radius:14px;
+ padding:22px;margin-bottom:18px;
+}
+h2{color:#16d9f5;font-size:19px}
+label{display:block;margin:14px 0 7px;font-size:13px}
+input,select,textarea{
+ width:100%;padding:13px;
+ border:1px solid #31516c;
+ border-radius:8px;
+ background:#061323;color:white;
+ font-size:14px;
+}
+textarea{min-height:90px}
+button{
+ width:100%;padding:15px;margin-top:18px;
+ border:0;border-radius:9px;
+ background:linear-gradient(90deg,#0875dc,#08b9e8);
+ color:white;font-weight:bold;cursor:pointer;
+}
+button:disabled{opacity:.5}
+.message{
+ padding:13px;background:#142c43;
+ border-radius:8px;margin-top:14px;
+ line-height:1.5;overflow-wrap:anywhere;
+}
+.error{background:#481c24}
+.success{background:#10402e}
+.hidden{display:none}
+.small{font-size:12px;color:#a8bfd2;line-height:1.6}
+@media(max-width:550px){
+ body{padding:10px}
+ .panel{padding:16px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+ <h1>STUDY HUB ZIM</h1>
+ <h3>Tutor Registration</h3>
+ <p class="small">Apply to become a registered tutor.</p>
+</header>
+
+<section class="panel hidden" id="loginPanel">
+ <h2>Sign in</h2>
+ <p class="small">Use your existing Study Hub Zim account.</p>
+
+ <label>Email</label>
+ <input id="loginEmail" type="email">
+
+ <label>Password</label>
+ <input id="loginPassword" type="password">
+
+ <div id="loginMessage" class="message hidden"></div>
+
+ <button id="loginButton">SIGN IN</button>
+</section>
+
+<section id="applicationPanel" class="hidden">
+
+<div class="panel">
+ <h2>1. Personal Details</h2>
+
+ <label>Full Name *</label>
+ <input id="fullName" required>
+
+ <label>Email Address</label>
+ <input id="email" readonly>
+
+ <label>Phone Number *</label>
+ <input id="phone" required placeholder="+263...">
+
+ <label>WhatsApp Number *</label>
+ <input id="whatsapp" required placeholder="+263...">
+</div>
+
+<div class="panel">
+ <h2>2. Academic Qualifications</h2>
+
+ <label>Highest Qualification *</label>
+ <input id="qualification" required
+ placeholder="e.g. BSc, Diploma, A-Level">
+
+ <label>Teaching Experience *</label>
+ <textarea id="experience" required></textarea>
+
+ <label>Education Category *</label>
+ <select id="category">
+  <option value="">Select category</option>
+  <option>O-Level</option>
+  <option>A-Level</option>
+  <option>University</option>
+  <option>Multiple</option>
+ </select>
+
+ <label>Subjects You Teach *</label>
+ <textarea id="subjects"
+ placeholder="Biology, Chemistry, Mathematics..."></textarea>
+</div>
+
+<div class="panel">
+ <h2>3. Teaching Details</h2>
+
+ <label>Teaching Mode *</label>
+ <select id="mode">
+  <option value="both">Online and Physical</option>
+  <option value="online">Online only</option>
+  <option value="physical">Physical only</option>
+ </select>
+
+ <label>Teaching Location *</label>
+ <input id="location" required placeholder="City or town">
+
+ <label>Hourly Rate (USD)</label>
+ <input id="hourly" type="number" min="0" value="0">
+
+ <label>Monthly Rate (USD)</label>
+ <input id="monthly" type="number" min="0" value="0">
+</div>
+
+<div class="panel">
+ <h2>4. Identity Verification</h2>
+
+ <label>National ID Document *</label>
+ <input id="nationalId" type="file"
+ accept=".jpg,.jpeg,.png,.pdf">
+
+ <p class="small">
+ Upload JPG, PNG or PDF. Maximum size 5 MB.
+ </p>
+
+ <label>
+ <input id="declaration" type="checkbox" style="width:auto">
+ I confirm that the information supplied is accurate.
+ </label>
+
+ <div id="applicationMessage" class="message hidden"></div>
+
+ <button id="submitButton">SUBMIT APPLICATION</button>
+</div>
+
+</section>
+
+<section id="resultPanel" class="panel hidden">
+ <h2>Application Received</h2>
+ <div id="resultMessage" class="message success">
+ Your application is awaiting administrator approval.
+ </div>
+ <button onclick="location.href='index.html'">
+ RETURN TO HOMEPAGE
+ </button>
+</section>
+
+</div>
+
+<script>
+/* SUPABASE CONNECTION */
+
+const SUPABASE_URL =
+"https://igxmvgcqpcngkzrppqms.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_EtS5E2K4bnibaqkZSoTQiQ_SQCUf6-b";
+
+const db=window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY,
+ {
+  auth:{
+   storage:window.sessionStorage,
+   persistSession:true,
+   autoRefreshToken:true,
+   detectSessionInUrl:true
+  }
+ }
+);
+
+const $=id=>document.getElementById(id);
+
+function message(id,text,error=false){
+ const el=$(id);
+ el.textContent=text;
+ el.className="message"+(error?" error":"");
+ el.classList.remove("hidden");
+}
+
+let currentUser=null;
+
+/* CHECK LOGIN */
+
+async function initialise(){
+
+ const {data,error}=await db.auth.getSession();
+
+ if(error){
+  $("loginPanel").classList.remove("hidden");
+  message("loginMessage",error.message,true);
+  return;
+ }
+
+ if(!data.session){
+  $("loginPanel").classList.remove("hidden");
+  return;
+ }
+
+ currentUser=data.session.user;
+ await showApplication();
+}
+
+/* LOGIN */
+
+$("loginButton").onclick=async()=>{
+
+ const email=$("loginEmail").value.trim();
+ const password=$("loginPassword").value;
+
+ if(!email||!password){
+  message("loginMessage","Enter your email and password.",true);
+  return;
+ }
+
+ $("loginButton").disabled=true;
+
+ try{
+
+  const {data,error}=await db.auth.signInWithPassword({
+   email,password
+  });
+
+  if(error)throw error;
+
+  currentUser=data.user;
+  await showApplication();
+
+ }catch(e){
+
+  message("loginMessage",e.message,true);
+
+ }finally{
+
+  $("loginButton").disabled=false;
+ }
+};
+
+/* SHOW APPLICATION */
+
+async function showApplication(){
+
+ $("loginPanel").classList.add("hidden");
+
+ const {data,error}=await db
+  .from("tutor_profiles")
+  .select("id,verification_status")
+  .eq("user_id",currentUser.id)
+  .maybeSingle();
+
+ if(error){
+  $("loginPanel").classList.remove("hidden");
+  message("loginMessage",error.message,true);
+  return;
+ }
+
+ if(data){
+  $("resultPanel").classList.remove("hidden");
+  $("resultMessage").textContent=
+   "Your application status: "+
+   String(data.verification_status).toUpperCase();
+  return;
+ }
+
+ $("email").value=currentUser.email||"";
+ $("applicationPanel").classList.remove("hidden");
+}
+
+/* SUBMIT APPLICATION */
+
+$("submitButton").onclick=async()=>{
+
+ const fullName=$("fullName").value.trim();
+ const phone=$("phone").value.trim();
+ const whatsapp=$("whatsapp").value.trim();
+ const qualification=$("qualification").value.trim();
+ const experience=$("experience").value.trim();
+ const category=$("category").value;
+ const subjects=$("subjects").value
+  .split(",").map(x=>x.trim()).filter(Boolean);
+ const location=$("location").value.trim();
+ const mode=$("mode").value;
+ const hourly=Number($("hourly").value);
+ const monthly=Number($("monthly").value);
+ const file=$("nationalId").files[0];
+
+ if(!fullName||!phone||!whatsapp||
+    !qualification||!experience||!category||
+    !subjects.length||!location||!file){
+
+  message("applicationMessage",
+   "Complete all required fields and upload your ID.",true);
+  return;
+ }
+
+ if(file.size>5*1024*1024){
+  message("applicationMessage",
+   "Your ID document must be smaller than 5 MB.",true);
+  return;
+ }
+
+ if(!["image/jpeg","image/png","application/pdf"].includes(file.type)){
+  message("applicationMessage",
+   "Only JPG, PNG and PDF documents are allowed.",true);
+  return;
+ }
+
+ if(!Number.isFinite(hourly)||hourly<0||
+    !Number.isFinite(monthly)||monthly<0){
+  message("applicationMessage","Enter valid rates.",true);
+  return;
+ }
+
+ if(!$("declaration").checked){
+  message("applicationMessage",
+   "Please confirm your declaration.",true);
+  return;
+ }
+
+ $("submitButton").disabled=true;
+ $("submitButton").textContent="SUBMITTING...";
+
+ let path=null;
+
+ try{
+
+  const extension=file.name.split(".").pop().toLowerCase();
+  path=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+
+  const {error:uploadError}=await db.storage
+   .from("tutor-national-ids")
+   .upload(path,file,{contentType:file.type});
+
+  if(uploadError)throw uploadError;
+
+  const {error:insertError}=await db
+   .from("tutor_profiles")
+   .insert({
+    user_id:currentUser.id,
+    full_name:fullName,
+    email:currentUser.email,
+    phone:phone,
+    whatsapp:whatsapp,
+    qualifications:qualification,
+    teaching_experience:experience,
+    education_category:category,
+    subjects:subjects,
+    teaching_mode:mode,
+    teaching_location:location,
+    hourly_rate:hourly,
+    monthly_rate:monthly,
+    national_id_path:path,
+    verification_status:"pending",
+    is_available:false
+   });
+
+  if(insertError)throw insertError;
+
+  $("applicationPanel").classList.add("hidden");
+  $("resultPanel").classList.remove("hidden");
+
+ }catch(e){
+
+  console.error(e);
+
+  message("applicationMessage",
+   "Submission failed: "+e.message,true);
+
+  $("submitButton").disabled=false;
+  $("submitButton").textContent="SUBMIT APPLICATION";
+ }
+}
+
+initialise();
+
+</script>
+</body>
+</html>
